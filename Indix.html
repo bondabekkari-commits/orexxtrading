@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>OrexxTrading 2.0</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{margin:0;font-family:Arial;background:#1a1a2e;color:white;transition:0.5s;}
+header,footer{text-align:center;padding:20px;background:#16213e;transition:0.5s;}
+nav button{margin:5px;padding:10px 15px;background:#e94560;color:white;border:none;border-radius:5px;cursor:pointer;transition:0.3s;}
+nav button:hover{opacity:0.8;}
+.card{background:#0f3460;margin:15px;padding:15px;border-radius:10px;transition:0.3s;}
+table{width:100%;border-collapse:collapse;margin-top:15px;}
+th,td{padding:10px;text-align:center;border-bottom:1px solid #222;}
+th{background:#0d2838;}
+.up{color:#22c55e;}
+.down{color:#ef4444;}
+.light-mode{background:#f5f5f5;color:#111;}
+.light-mode .card{background:#fff;color:#111;}
+.light-mode header, .light-mode footer{background:#ccc;color:#111;}
+.light-mode nav button{background:#555;color:white;}
+input,select{margin-top:10px;padding:5px;border-radius:5px;border:none;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="title-main">🔥 OrexxTrading 2.0</h1>
+  <button onclick="switchLang('ar')">عربي</button>
+  <button onclick="switchLang('en')">English</button>
+  <button onclick="toggleMode()">🌗</button>
+</header>
+
+<nav>
+  <button onclick="showPage('home')">Home</button>
+  <button onclick="showPage('prices')">Prices</button>
+  <button onclick="showPage('learn')">Learn</button>
+  <button onclick="showPage('coin')">Coin</button>
+  <button onclick="showPage('gainers')">Top Gainers</button>
+  <button onclick="showPage('watchlist')">Watchlist</button>
+  <button onclick="showPage('simulator')">Investment Simulator</button>
+</nav>
+
+<div id="home-page" class="card">
+  <h2 id="welcome-title">مرحبا بك في OrexxTrading 2.0</h2>
+  <p id="welcome-text">تابع أسعار العملات الرقمية Live، درس تعلم التداول، وضع تنبيهات، وجرّب المحاكي الاستثماري.</p>
+</div>
+
+<div id="prices-page" class="card" style="display:none">
+  <h2 id="prices-title">📊 أسعار العملات الرقمية</h2>
+  <table id="crypto-table"></table>
+</div>
+
+<div id="learn-page" class="card" style="display:none">
+  <h2 id="learn-title">📘 تعلم العملات الرقمية</h2>
+  <p id="learn-text">العملات الرقمية هي نقود إلكترونية تعتمد على البلوكشين...</p>
+  <p id="learn-text2">🔹 شري ملي السوق هابط<br>🔹 ما تشريش فـ القمة<br>🔹 بيع ملي تحقق الربح و ما تطمعش</p>
+</div>
+
+<div id="coin-page" class="card" style="display:none">
+  <h2 id="coin-title">Bitcoin (BTC)</h2>
+  <canvas id="coinChart" height="150"></canvas>
+  <p id="coin-info"></p>
+  <select id="chart-range" onchange="updateChartRange()">
+    <option value="7">7 أيام</option>
+    <option value="30">30 يوم</option>
+    <option value="90">90 يوم</option>
+    <option value="180">180 يوم</option>
+  </select>
+  <input id="alert-price" type="number" placeholder="Set alert price USD">
+  <button onclick="setPriceAlert()">Set Alert</button>
+</div>
+
+<div id="gainers-page" class="card" style="display:none">
+  <h2>🚀 Top Gainers / Top Losers</h2>
+  <table id="top-table"></table>
+</div>
+
+<div id="watchlist-page" class="card" style="display:none">
+  <h2>⭐ Watchlist</h2>
+  <input id="watch-add" placeholder="Add coin ID (e.g., bitcoin)">
+  <button onclick="addToWatchlist()">Add</button>
+  <ul id="watchlist-ul"></ul>
+</div>
+
+<div id="simulator-page" class="card" style="display:none">
+  <h2>💰 Investment Simulator</h2>
+  <input id="sim-amount" type="number" placeholder="Enter amount USD">
+  <input id="sim-coin" placeholder="Coin ID (e.g., bitcoin)">
+  <button onclick="runSimulator()">Simulate</button>
+  <p id="sim-result"></p>
+</div>
+
+<footer>
+  <p id="footer-text">OrexxTrading © 2026</p>
+</footer>
+
+<script>
+let currentCoin='bitcoin';
+let currentRange=7;
+let alerts={};
+let watchlist=[];
+
+// Pages
+function showPage(page){
+  const pages=['home','prices','learn','coin','gainers','watchlist','simulator'];
+  pages.forEach(p=>document.getElementById(p+'-page').style.display=(p===page)?'block':'none');
+  if(page==='prices') fetchPrices();
+  if(page==='coin') fetchCoinChart(currentCoin,currentRange);
+  if(page==='gainers') fetchTopGainers();
+  if(page==='watchlist') updateWatchlist();
+}
+
+// Dark/Light Mode
+function toggleMode(){document.body.classList.toggle('light-mode');}
+
+// Language
+function switchLang(lang){
+  if(lang==='en'){
+    document.getElementById("title-main").innerText="🔥 OrexxTrading 2.0";
+    document.getElementById("welcome-title").innerText="Welcome to OrexxTrading 2.0";
+    document.getElementById("welcome-text").innerText="Track live crypto prices, learn trading, set alerts, and try investment simulator.";
+    document.getElementById("prices-title").innerText="📊 Crypto Prices";
+    document.getElementById("learn-title").innerText="📘 Learn Crypto";
+    document.getElementById("learn-text").innerText="Cryptocurrencies are digital money based on blockchain...";
+    document.getElementById("learn-text2").innerHTML="🔹 Buy when price drops<br>🔹 Don't buy at the top<br>🔹 Sell when you make profit & don't be greedy";
+    document.getElementById("coin-title").innerText=currentCoin.toUpperCase();
+    document.getElementById("footer-text").innerText="OrexxTrading © 2026";
+  }else{
+    document.getElementById("title-main").innerText="🔥 OrexxTrading 2.0";
+    document.getElementById("welcome-title").innerText="مرحبا بك في OrexxTrading 2.0";
+    document.getElementById("welcome-text").innerText="تابع أسعار العملات الرقمية Live، درس تعلم التداول، وضع تنبيهات، وجرّب المحاكي الاستثماري.";
+    document.getElementById("prices-title").innerText="📊 أسعار العملات الرقمية";
+    document.getElementById("learn-title").innerText="📘 تعلم العملات الرقمية";
+    document.getElementById("learn-text").innerText="العملات الرقمية هي نقود إلكترونية تعتمد على البلوكشين...";
+    document.getElementById("learn-text2").innerHTML="🔹 شري ملي السوق هابط<br>🔹 ما تشريش فـ القمة<br>🔹 بيع ملي تحقق الربح و ما تطمعش";
+    document.getElementById("coin-title").innerText=currentCoin.toUpperCase();
+    document.getElementById("footer-text").innerText="OrexxTrading © 2026";
+  }
+}
+
+// Fetch Prices
+function fetchPrices(){
+  fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=30&page=1&sparkline=false")
+  .then(res=>res.json())
+  .then(data=>{
+    let table=document.getElementById("crypto-table");
+    table.innerHTML='<tr><th>العملة</th><th>السعر (USD)</th><th>تغير 24H</th></tr>';
+    data.forEach(coin=>{
+      let change=coin.price_change_percentage_24h;
+      table.innerHTML+=`<tr onclick="showCoin('${coin.id}')">
+        <td>${coin.name} (${coin.symbol.toUpperCase()})</td>
+        <td>$${coin.current_price.toLocaleString()}</td>
+        <td style="color:${change>=0?'green':'red'}">${change.toFixed(2)}%</td>
+      </tr>`;
+    });
+    checkAlerts(data);
+  });
+}
+
+// Coin Page
+function showCoin(id){currentCoin=id;currentRange=7;showPage('coin');document.getElementById('coin-title').innerText=id.toUpperCase();fetchCoinChart(id,currentRange);}
+function fetchCoinChart(id,days){
+  fetch(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=${days}`)
+  .then(res=>res.json())
+  .then(data=>{
+    const prices=data.prices.map(p=>({x:new Date(p[0]),y:p[1]}));
+    const ctx=document.getElementById('coinChart').getContext('2d');
+    if(window.myChart) window.myChart.destroy();
+    window.myChart=new Chart(ctx,{type:'line',data:{datasets:[{label:'Price (USD)',data:prices,borderColor:'cyan',fill:false}]},options:{scales:{x:{type:'time',time:{unit:'day'}},y:{beginAtZero:false}}}});
+    const latest=prices[prices.length-1].y.toFixed(2);
+    document.getElementById('coin-info').innerText=`السعر الحالي: $${latest}`;
+  });
+}
+function updateChartRange(){currentRange=document.getElementById('chart-range').value;fetchCoinChart(currentCoin,currentRange);}
+
+// Top Gainers / Losers
+function fetchTopGainers(){
+  fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=percent_change_24h_desc&per_page=10&page=1&sparkline=false")
+  .then(res=>res.json())
+  .then(gainers=>{
+    fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=percent_change_24h_asc&per_page=10&page=1&sparkline=false")
+    .then(res=>res.json())
+    .then(losers=>{
+      const table=document.getElementById('top-table');
+      table.innerHTML='<tr><th>Top Gainers</th><th>Change %</th></tr>';
+      gainers.forEach(c=>table.innerHTML+=`<tr><td>${c.name}</td><td style="color:green">${c.price_change_percentage_24h.toFixed(2)}%</td></tr>`);
+      table.innerHTML+='<tr><th>Top Losers</th><th>Change %</th></tr>';
+      losers.forEach(c=>table.innerHTML+=`<tr><td>${c.name}</td><td style="color:red">${c.price_change_percentage_24h.toFixed(2)}%</td></tr>`);
+    });
+  });
+}
+
+// Watchlist
+function addToWatchlist(){const coin=document.getElementById('watch-add').value.trim().toLowerCase();if(coin && !watchlist.includes(coin)){watchlist.push(coin);document.getElementById('watch-add').value='';updateWatchlist();}}
+function updateWatchlist(){const ul=document.getElementById('watchlist-ul');ul.innerHTML='';watchlist.forEach(c=>{const li=document.createElement('li');li.innerText=c.toUpperCase();ul.appendChild(li);});}
+
+// Alerts
+function setPriceAlert(){const price=parseFloat(document.getElementById('alert-price').value);if(!isNaN(price)) alerts[currentCoin]=price;document.getElementById('alert-price').value='';}
+function checkAlerts(data){for(let coin of data){if(alerts[coin.id] && coin.current_price>=alerts[coin.id]){alert(`${coin.name} وصل للسعر ${alerts[coin.id]}$`);delete alerts[coin.id];}}}
+
+// Investment Simulator
+function runSimulator(){
+  const amount=parseFloat(document.getElementById('sim-amount').value);
+  const coin=document.getElementById('sim-coin').value.trim().toLowerCase();
+  if(!amount || !coin){document.getElementById('sim-result').innerText='Please enter amount and coin ID.';return;}
+  fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${coin}`)
+  .then(res=>res.json())
+  .then(data=>{if(!data[0]){document.getElementById('sim-result').innerText='Coin not found';return;}
+  const price=data[0].current_price;const quantity=amount/price;document.getElementById('sim-result').innerText=`$${amount} buys ${quantity.toFixed(6)} ${coin.toUpperCase()} at $${price}`;});
+}
+
+// Auto-refresh prices
+fetchPrices();
+setInterval(fetchPrices,30000);
+</script>
+
+</body>
+</html>
